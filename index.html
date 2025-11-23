@@ -1,144 +1,303 @@
-import React, { useState, useMemo } from 'react';
-import { Calendar } from 'lucide-react';
-
-const MOSTCalculator = () => {
-  const [signupDate, setSignupDate] = useState('');
-  
-  const quarters = {
-    Q1: { start: '02-01', end: '04-30', label: 'Q1 (Feb 1 - Apr 30)' },
-    Q2: { start: '05-01', end: '07-31', label: 'Q2 (May 1 - Jul 31)' },
-    Q3: { start: '08-01', end: '10-31', label: 'Q3 (Aug 1 - Oct 31)' },
-    Q4: { start: '11-01', end: '01-31', label: 'Q4 (Nov 1 - Jan 31)' }
-  };
-
-  const getQuarterInfo = (dateStr) => {
-    if (!dateStr) return null;
-    
-    // Parse date string directly to avoid timezone issues
-    const [year, month, day] = dateStr.split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-    
-    let quarter, startDate, endDate;
-    
-    if (month >= 2 && month <= 4) {
-      quarter = 'Q1';
-      startDate = new Date(year, 1, 1); // Feb 1
-      endDate = new Date(year, 3, 30); // Apr 30
-    } else if (month >= 5 && month <= 7) {
-      quarter = 'Q2';
-      startDate = new Date(year, 4, 1); // May 1
-      endDate = new Date(year, 6, 31); // Jul 31
-    } else if (month >= 8 && month <= 10) {
-      quarter = 'Q3';
-      startDate = new Date(year, 7, 1); // Aug 1
-      endDate = new Date(year, 9, 31); // Oct 31
-    } else {
-      // Q4: Nov, Dec, Jan
-      quarter = 'Q4';
-      if (month >= 11) {
-        // Nov or Dec - Q4 runs through Jan of next year
-        startDate = new Date(year, 10, 1); // Nov 1
-        endDate = new Date(year + 1, 0, 31); // Jan 31 next year
-      } else {
-        // January - belongs to Q4 that started previous Nov
-        startDate = new Date(year - 1, 10, 1); // Nov 1 previous year
-        endDate = new Date(year, 0, 31); // Jan 31 this year
-      }
-    }
-    
-    // Calculate days inclusive of both start and end dates
-    const msPerDay = 1000 * 60 * 60 * 24;
-    const totalDays = Math.round((endDate - startDate) / msPerDay) + 1;
-    const daysInService = Math.round((endDate - date) / msPerDay) + 1;
-    const proratedHours = (daysInService / totalDays) * 60;
-    
-    console.log('Debug:', {
-      date: date.toISOString(),
-      startDate: startDate.toISOString(),
-      endDate: endDate.toISOString(),
-      totalDays,
-      daysInService,
-      proratedHours
-    });
-    
-    return {
-      quarter,
-      startDate,
-      endDate,
-      totalDays,
-      daysInService,
-      proratedHours: Math.round(proratedHours * 100) / 100
-    };
-  };
-
-  const result = useMemo(() => getQuarterInfo(signupDate), [signupDate]);
-
-  return (
-    <div className="max-w-2xl mx-auto p-6 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl shadow-lg">
-      <div className="bg-white rounded-lg p-6 shadow-sm">
-        <h1 className="text-3xl font-bold text-indigo-900 mb-2 flex items-center gap-2">
-          <Calendar className="w-8 h-8" />
-          MOST Engagement Calculator
-        </h1>
-        <p className="text-gray-600 mb-6">Calculate prorated hours based on signup date</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOST Engagement Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
         
-        <div className="mb-6">
-          <label className="block text-sm font-semibold text-gray-700 mb-2">
-            Client Signup Date
-          </label>
-          <input
-            type="date"
-            value={signupDate}
-            onChange={(e) => setSignupDate(e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-indigo-500 focus:outline-none text-lg"
-          />
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #EFF6FF 0%, #E0E7FF 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            padding: 32px;
+        }
+        
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .icon {
+            width: 32px;
+            height: 32px;
+            color: #4F46E5;
+        }
+        
+        h1 {
+            font-size: 28px;
+            color: #312E81;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            color: #6B7280;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+        
+        input[type="date"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #D1D5DB;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        
+        input[type="date"]:focus {
+            outline: none;
+            border-color: #4F46E5;
+        }
+        
+        .results {
+            margin-top: 24px;
+        }
+        
+        .quarter-info {
+            background: #E0E7FF;
+            border-left: 4px solid #4F46E5;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .quarter-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #312E81;
+            margin-bottom: 4px;
+        }
+        
+        .quarter-dates {
+            color: #374151;
+            font-size: 14px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .stat-box {
+            background: #F9FAFB;
+            padding: 16px;
+            border-radius: 8px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #6B7280;
+            margin-bottom: 4px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #111827;
+        }
+        
+        .hours-box {
+            background: #D1FAE5;
+            border: 2px solid #10B981;
+            padding: 24px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        
+        .hours-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #065F46;
+            margin-bottom: 8px;
+        }
+        
+        .hours-value {
+            font-size: 48px;
+            font-weight: 700;
+            color: #047857;
+            line-height: 1;
+        }
+        
+        .hours-subtext {
+            font-size: 12px;
+            color: #059669;
+            margin-top: 8px;
+        }
+        
+        .calculation {
+            background: #EFF6FF;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #374151;
+        }
+        
+        .calc-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .placeholder {
+            text-align: center;
+            color: #9CA3AF;
+            padding: 48px 0;
+            font-size: 14px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <h1>MOST Engagement Calculator</h1>
         </div>
-
-        {result && (
-          <div className="space-y-4">
-            <div className="bg-indigo-100 rounded-lg p-4 border-l-4 border-indigo-600">
-              <h2 className="text-xl font-bold text-indigo-900 mb-2">
-                {result.quarter} {quarters[result.quarter].label}
-              </h2>
-              <p className="text-gray-700">
-                {result.startDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} - {result.endDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-              </p>
+        <p class="subtitle">Calculate prorated hours based on signup date</p>
+        
+        <div>
+            <label for="signupDate">Client Signup Date</label>
+            <input type="date" id="signupDate">
+        </div>
+        
+        <div id="results" class="results hidden">
+            <div class="quarter-info">
+                <div class="quarter-title" id="quarterTitle"></div>
+                <div class="quarter-dates" id="quarterDates"></div>
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-gray-50 rounded-lg p-4">
-                <p className="text-sm text-gray-600 mb-1">Total Quarter Days</p>
-                <p className="text-2xl font-bold text-gray-900">{result.totalDays} days</p>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-4">
-                <p className="text-sm text-gray-600 mb-1">Days in Service</p>
-                <p className="text-2xl font-bold text-gray-900">{result.daysInService} days</p>
-              </div>
+            
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">Total Quarter Days</div>
+                    <div class="stat-value" id="totalDays"></div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Days in Service</div>
+                    <div class="stat-value" id="daysInService"></div>
+                </div>
             </div>
-
-            <div className="bg-green-100 rounded-lg p-6 border-2 border-green-500">
-              <p className="text-sm text-green-800 mb-1 font-semibold">PRORATED HOURS</p>
-              <p className="text-5xl font-bold text-green-900">{result.proratedHours}</p>
-              <p className="text-sm text-green-700 mt-2">
-                out of 60 standard quarterly hours
-              </p>
+            
+            <div class="hours-box">
+                <div class="hours-label">PRORATED HOURS</div>
+                <div class="hours-value" id="proratedHours"></div>
+                <div class="hours-subtext">out of 60 standard quarterly hours</div>
             </div>
-
-            <div className="bg-blue-50 rounded-lg p-4 text-sm text-gray-700">
-              <p className="font-semibold mb-2">Calculation:</p>
-              <p>({result.daysInService} days in service ÷ {result.totalDays} total days) × 60 hours = {result.proratedHours} hours</p>
+            
+            <div class="calculation">
+                <div class="calc-title">Calculation:</div>
+                <div id="calculation"></div>
             </div>
-          </div>
-        )}
-
-        {!signupDate && (
-          <div className="text-center text-gray-500 py-8">
+        </div>
+        
+        <div id="placeholder" class="placeholder">
             Select a signup date to calculate prorated hours
-          </div>
-        )}
-      </div>
+        </div>
     </div>
-  );
-};
-
-export default MOSTCalculator;
+    
+    <script>
+        const dateInput = document.getElementById('signupDate');
+        const resultsDiv = document.getElementById('results');
+        const placeholderDiv = document.getElementById('placeholder');
+        
+        dateInput.addEventListener('change', function() {
+            if (this.value) {
+                calculateAndDisplay(this.value);
+            } else {
+                showPlaceholder();
+            }
+        });
+        
+        function calculateAndDisplay(dateStr) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            const date = new Date(year, month - 1, day);
+            
+            let quarter, label, startDate, endDate;
+            
+            if (month >= 2 && month <= 4) {
+                quarter = 'Q1';
+                label = 'Feb 1 - Apr 30';
+                startDate = new Date(year, 1, 1);
+                endDate = new Date(year, 3, 30);
+            } else if (month >= 5 && month <= 7) {
+                quarter = 'Q2';
+                label = 'May 1 - Jul 31';
+                startDate = new Date(year, 4, 1);
+                endDate = new Date(year, 6, 31);
+            } else if (month >= 8 && month <= 10) {
+                quarter = 'Q3';
+                label = 'Aug 1 - Oct 31';
+                startDate = new Date(year, 7, 1);
+                endDate = new Date(year, 9, 31);
+            } else {
+                quarter = 'Q4';
+                label = 'Nov 1 - Jan 31';
+                if (month >= 11) {
+                    startDate = new Date(year, 10, 1);
+                    endDate = new Date(year + 1, 0, 31);
+                } else {
+                    startDate = new Date(year - 1, 10, 1);
+                    endDate = new Date(year, 0, 31);
+                }
+            }
+            
+            const msPerDay = 1000 * 60 * 60 * 24;
+            const totalDays = Math.round((endDate - startDate) / msPerDay) + 1;
+            const daysInService = Math.round((endDate - date) / msPerDay) + 1;
+            const proratedHours = Math.round((daysInService / totalDays) * 60 * 100) / 100;
+            
+            // Update UI
+            document.getElementById('quarterTitle').textContent = `${quarter} (${label})`;
+            document.getElementById('quarterDates').textContent = 
+                `${startDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })} - ${endDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`;
+            document.getElementById('totalDays').textContent = totalDays;
+            document.getElementById('daysInService').textContent = daysInService;
+            document.getElementById('proratedHours').textContent = proratedHours;
+            document.getElementById('calculation').textContent = 
+                `(${daysInService} ÷ ${totalDays}) × 60 = ${proratedHours} hours`;
+            
+            placeholderDiv.classList.add('hidden');
+            resultsDiv.classList.remove('hidden');
+        }
+        
+        function showPlaceholder() {
+            resultsDiv.classList.add('hidden');
+            placeholderDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
